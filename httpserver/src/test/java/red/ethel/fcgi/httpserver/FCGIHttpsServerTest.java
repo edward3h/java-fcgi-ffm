@@ -106,4 +106,22 @@ class FCGIHttpsServerTest {
 
         assertThat(seenValue[0]).isEqualTo("value");
     }
+
+    @Test
+    void everyValueOfARepeatedHeaderIsSent() throws IOException {
+        var out = new ByteArrayOutputStream();
+        var server = new FCGIHttpsServer();
+        server.createContext("/", ex -> {
+            ex.getResponseHeaders().add("Set-Cookie", "a=1");
+            ex.getResponseHeaders().add("Set-Cookie", "b=2");
+            ex.sendResponseHeaders(200, 0);
+        });
+
+        server.handle(new FCGIExchange(
+                Map.of("SCRIPT_URL", "/", "REQUEST_METHOD", "GET"), new ByteArrayInputStream(new byte[0]), out));
+
+        var lines = out.toString(java.nio.charset.StandardCharsets.UTF_8).toLowerCase(java.util.Locale.ROOT);
+        assertThat(lines).contains("set-cookie: a=1\r\n");
+        assertThat(lines).contains("set-cookie: b=2\r\n");
+    }
 }
