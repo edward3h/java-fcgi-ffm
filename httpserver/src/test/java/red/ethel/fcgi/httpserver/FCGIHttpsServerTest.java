@@ -124,4 +124,21 @@ class FCGIHttpsServerTest {
         assertThat(lines).contains("set-cookie: a=1\r\n");
         assertThat(lines).contains("set-cookie: b=2\r\n");
     }
+
+    @Test
+    void contextIsFoundFromRequestUriWhenScriptUrlIsNotSet() {
+        var seenQuery = new String[1];
+        var server = new FCGIHttpsServer();
+        server.createContext("/some", ex -> {
+            seenQuery[0] = ex.getRequestURI().getQuery();
+            ex.sendResponseHeaders(200, 0);
+        });
+
+        server.handle(new FCGIExchange(
+                Map.of("REQUEST_URI", "/some/path?q=1", "REQUEST_METHOD", "GET"),
+                new ByteArrayInputStream(new byte[0]),
+                new ByteArrayOutputStream()));
+
+        assertThat(seenQuery[0]).isEqualTo("q=1");
+    }
 }

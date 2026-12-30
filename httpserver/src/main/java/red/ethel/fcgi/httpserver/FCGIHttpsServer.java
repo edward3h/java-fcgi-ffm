@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
+import java.net.URI;
+import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
@@ -118,7 +120,7 @@ final class FCGIHttpsServer extends HttpsServer implements Handler {
     @Override
     public void handle(FCGIExchange exchange) {
         LOGGER.debug("handle enter");
-        var path = exchange.env().get("SCRIPT_URL");
+        var path = requestPath(exchange.env());
         var context = path == null ? null : contextList.findContext(path);
         if (context != null && context.getHandler() != null) {
             try (var httpExchange = new FCGIHttpExchange(exchange, context)) {
@@ -130,6 +132,16 @@ final class FCGIHttpsServer extends HttpsServer implements Handler {
             handleError(404, exchange);
         }
         LOGGER.debug("handle exit");
+    }
+
+    /// SCRIPT_URL is not a standard CGI variable: Apache only sets it when rewriting is configured at server level.
+    private @Nullable String requestPath(Map<String, String> env) {
+        var scriptUrl = env.get("SCRIPT_URL");
+        if (scriptUrl != null) {
+            return scriptUrl;
+        }
+        var requestUri = env.get("REQUEST_URI");
+        return requestUri == null ? null : URI.create(requestUri).getPath();
     }
 
     private void handleError(int statusCode, FCGIExchange exchange) {
