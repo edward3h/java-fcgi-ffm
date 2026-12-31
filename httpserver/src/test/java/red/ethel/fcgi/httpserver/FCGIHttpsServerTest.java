@@ -8,8 +8,10 @@ import com.sun.net.httpserver.HttpExchange;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import red.ethel.fcgi.core.FCGIExchange;
@@ -105,5 +107,40 @@ class FCGIHttpsServerTest {
         server.handle(exchange("/"));
 
         assertThat(seenValue[0]).isEqualTo("value");
+    }
+
+    @Test
+    void everyValueOfARepeatedHeaderIsSent() throws IOException {
+        var out = new ByteArrayOutputStream();
+        var server = new FCGIHttpsServer();
+        server.createContext("/", ex -> {
+            ex.getResponseHeaders().add("Set-Cookie", "a=1");
+            ex.getResponseHeaders().add("Set-Cookie", "b=2");
+            ex.sendResponseHeaders(200, 0);
+        });
+
+        server.handle(new FCGIExchange(
+                Map.of("SCRIPT_URL", "/", "REQUEST_METHOD", "GET"), new ByteArrayInputStream(new byte[0]), out));
+
+        var lines = out.toString(StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
+        assertThat(lines).contains("set-cookie: a=1\r\n");
+        assertThat(lines).contains("set-cookie: b=2\r\n");
+    }
+
+    @Test
+    void contextIsFoundFromRequestUriWhenScriptUrlIsNotSet() {
+        var seenQuery = new String[1];
+        var server = new FCGIHttpsServer();
+        server.createContext("/some", ex -> {
+            seenQuery[0] = ex.getRequestURI().getQuery();
+            ex.sendResponseHeaders(200, 0);
+        });
+
+        server.handle(new FCGIExchange(
+                Map.of("REQUEST_URI", "/some/path?q=1", "REQUEST_METHOD", "GET"),
+                new ByteArrayInputStream(new byte[0]),
+                new ByteArrayOutputStream()));
+
+        assertThat(seenQuery[0]).isEqualTo("q=1");
     }
 }

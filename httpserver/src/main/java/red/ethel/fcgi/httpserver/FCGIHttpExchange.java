@@ -111,16 +111,13 @@ final class FCGIHttpExchange extends HttpExchange {
         LOGGER.debug("headers {}", responseHeaders);
         var out = fcgiExchange.out();
 
-        responseHeaders.forEach((k, v) -> {
+        responseHeaders.forEach((k, values) -> values.forEach(v -> {
             try {
-                out.write(k.getBytes(StandardCharsets.UTF_8));
-                out.write(": ".getBytes(StandardCharsets.UTF_8));
-                out.write(v.getFirst().getBytes(StandardCharsets.UTF_8));
-                out.write("\r\n".getBytes(StandardCharsets.UTF_8));
+                out.write((k + ": " + v + "\r\n").getBytes(StandardCharsets.UTF_8));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
-        });
+        }));
         try {
             out.write("\r\n".getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
