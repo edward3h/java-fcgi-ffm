@@ -8,8 +8,10 @@ import com.sun.net.httpserver.HttpExchange;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import red.ethel.fcgi.core.FCGIExchange;
@@ -120,7 +122,7 @@ class FCGIHttpsServerTest {
         server.handle(new FCGIExchange(
                 Map.of("SCRIPT_URL", "/", "REQUEST_METHOD", "GET"), new ByteArrayInputStream(new byte[0]), out));
 
-        var lines = out.toString(java.nio.charset.StandardCharsets.UTF_8).toLowerCase(java.util.Locale.ROOT);
+        var lines = out.toString(StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
         assertThat(lines).contains("set-cookie: a=1\r\n");
         assertThat(lines).contains("set-cookie: b=2\r\n");
     }
